@@ -1,7 +1,10 @@
+from enum import Flag
 import pyttsx3
 import speech_recognition as sr
 import eel
 import time
+
+from www.Youtube import takeCommand
 
 def speak(text):
     engine = pyttsx3.init('sapi5')
@@ -41,19 +44,55 @@ def takeCommands():
 
 @eel.expose
 def allCommands():
-    
-    query = takeCommands()
-    print(query)
 
-    if "open" in query:
-        from engine.features import openCommand
-        openCommand(query)
+    try:
+        query = takeCommands()
+        print(query)
 
-    elif "on youtube":
-        from engine.features import playYoutube
-        playYoutube(query)
-    
-    else:
-        print("not run")
+        if "open" in query:
+            from engine.features import openCommand
+            openCommand(query)
+
+        elif "on youtube" in query:
+            from engine.features import playYoutube
+            playYoutube(query)
+
+
+        elif "send message" in query or "phone call" in query or "video call" in query:
+            from engine.features import findContact, whatsApp, makeCall, sendMessage
+            contact_no, name = findContact(query)
+            if(contact_no != 0):
+                speak("Which mode you want to use whatsapp or mobile")
+                preferance = takeCommands()
+                print(preferance)
+
+                if "mobile" in preferance:
+                    if "send message" in query or "send sms" in query: 
+                        speak("what message to send")
+                        message = takeCommands()
+                        sendMessage(message, contact_no, name)
+                    elif "phone call" in query:
+                        makeCall(name, contact_no)
+                    else:
+                        speak("please try again")
+                elif "whatsapp" in preferance:
+                    message = ""
+                    if "send message" in query:
+                        message = 'message'
+                        speak("what message to send")
+                        query = takeCommands()
+                                        
+                    elif "phone call" in query:
+                        flag = 'call'
+                    else:
+                        flag = 'video call'
+
+                    whatsApp(contact_no, query, flag, name)
+
+        else:
+            print("not run")
+    except:
+        print("Error")
 
     eel.ShowHood()
+
